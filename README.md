@@ -93,6 +93,10 @@ FamilyGuard-AI-Complet-FR/
       04-alertes-et-regles-hebdomadaires.png
       architecture-v1-sans-firebase.png
       architecture-v2-avec-firebase.png
+  scripts/
+    telecharger_modeles.py
+  MODELES-IA/
+    README.md
   Presentation/
     Presentation-FamilyGuard-AI-V5.pdf
     LISEZ-MOI.txt
@@ -127,9 +131,9 @@ FamilyGuard-AI-Complet-FR/
       face_recognition_sface_2021dec.onnx     # à télécharger séparément
 ```
 
-Les deux modèles ONNX ne sont **pas inclus** dans les archives source d'origine. Le client Raspberry Pi attend ces deux fichiers dans le même dossier que `camera_client.py`. Les commandes de téléchargement figurent dans la section 4.
+Les deux modèles ONNX ne sont **pas physiquement intégrés** dans cette archive. Le dossier `scripts/` contient un installateur qui les télécharge depuis les sources officielles et vérifie leurs empreintes SHA-256. Le dossier `MODELES-IA/` contient les liens, tailles, empreintes et informations de licence. Le client Raspberry Pi attend les deux fichiers dans le même dossier que `camera_client.py`.
 
-Les bases SQLite fournies dans les deux versions sont conservées. Le serveur PC utilise le fichier `familyguard_faces.sqlite3` situé dans le même dossier que `server.py`. Le serveur crée automatiquement les tables manquantes, mais la base fournie peut déjà contenir des profils. Faites une sauvegarde avant toute modification et ne remplacez pas la base si vous devez conserver les profils existants.
+Les bases SQLite fournies dans les deux versions sont conservées. Chacune contient déjà un profil enregistré : il s'agit de données biométriques à traiter comme sensibles. Vérifiez que vous êtes autorisé à utiliser ce profil avant tout démarrage ou partage de l'archive. Le serveur PC utilise le fichier `familyguard_faces.sqlite3` situé dans le même dossier que `server.py`. Le serveur crée automatiquement les tables manquantes, mais la base fournie peut déjà contenir des profils. Faites une sauvegarde avant toute modification et ne remplacez pas la base si vous devez conserver les profils existants.
 
 **Sécurité des identifiants :** le fichier de configuration Firebase du PC dans la version 2 a été remplacé dans cette archive par un modèle contenant des valeurs fictives. Vous devez le compléter avec les informations de votre propre projet Firebase. Le fichier de configuration du Pi contient également des valeurs à remplacer. Ne publiez jamais ces fichiers avec de vrais identifiants.
 
@@ -152,24 +156,58 @@ La présentation PDF fournie est intitulée **FamilyGuard AI V5**. Elle est incl
 - Accès au réseau local pour la version 1 ou accès Internet pour la version 2.
 - En option : un écran LCD 16×2 avec interface I²C et adaptateur PCF8574 à l'adresse `0x27`. Le programme caméra peut fonctionner sans cet écran.
 
-### Télécharger les modèles YuNet et SFace
+### Télécharger et installer automatiquement les modèles YuNet et SFace
 
-Dans un terminal, placez-vous dans le dossier du Raspberry Pi correspondant à la version choisie :
+Le code utilise deux modèles précis :
 
-- Version 1 : `Version-1-Sans-Firebase/PI`
-- Version 2 : `Version-2-Avec-Firebase/RaspberryPi`
+| Fichier | Rôle | Taille approximative |
+|---|---|---:|
+| `face_detection_yunet_2023mar.onnx` | Détecter les visages dans l'image | 233 Ko |
+| `face_recognition_sface_2021dec.onnx` | Extraire et comparer les caractéristiques faciales | 38,7 Mo |
 
-Téléchargez ensuite les deux modèles :
+Depuis la **racine du projet** (le dossier qui contient `README.md`), exécutez une seule commande selon la version choisie :
 
 ```bash
-curl -L -o face_detection_yunet_2023mar.onnx \
-  https://raw.githubusercontent.com/opencv/opencv_zoo/main/models/face_detection_yunet/face_detection_yunet_2023mar.onnx
+# Modèles de la version 1
+python scripts/telecharger_modeles.py --version v1
 
-curl -L -o face_recognition_sface_2021dec.onnx \
-  https://raw.githubusercontent.com/opencv/opencv_zoo/main/models/face_recognition_sface/face_recognition_sface_2021dec.onnx
+# Modèles de la version 2
+python scripts/telecharger_modeles.py --version v2
+
+# Modèles des deux versions
+python scripts/telecharger_modeles.py --version both
 ```
 
-Ces modèles proviennent d'OpenCV Zoo. Consultez le dépôt et les licences associées avant de redistribuer les fichiers.
+Sous Windows, vous pouvez remplacer `python` par `py` :
+
+```powershell
+py .\scripts\telecharger_modeles.py --version v1
+```
+
+Le script place les fichiers automatiquement aux bons endroits :
+
+- Version 1 : `Version-1-Sans-Firebase/PI/`
+- Version 2 : `Version-2-Avec-Firebase/RaspberryPi/`
+
+Il vérifie les empreintes SHA-256 après téléchargement et supprime un fichier dont l'empreinte ne correspond pas. Une connexion Internet est nécessaire. Vous pouvez exécuter le script sur le PC avant de copier le dossier Pi sur le Raspberry Pi, ou directement sur le Pi si vous y avez copié l'archive complète.
+
+**Téléchargement manuel**, si vous avez copié uniquement le dossier Pi sur le Raspberry Pi : placez-vous dans ce dossier et exécutez :
+
+```bash
+curl -L --fail -o face_detection_yunet_2023mar.onnx \
+  https://huggingface.co/opencv/opencv_zoo/resolve/main/models/face_detection_yunet/face_detection_yunet_2023mar.onnx
+
+curl -L --fail -o face_recognition_sface_2021dec.onnx \
+  https://huggingface.co/opencv/opencv_zoo/resolve/main/models/face_recognition_sface/face_recognition_sface_2021dec.onnx
+```
+
+Empreintes SHA-256 attendues :
+
+- YuNet : `8f2383e4dd3cfbb4553ea8718107fc0423210dc964f9f4280604804ed2552fa4`
+- SFace : `0ba9fbfa01b5270c96627c4ef784da859931e02f04419c829e83484087c34e79`
+
+Les modèles YuNet et SFace proviennent d'OpenCV Zoo. La fiche YuNet indique la licence MIT ; la fiche SFace indique la licence Apache 2.0. Consultez les notices d'origine avant redistribution ou utilisation commerciale : [YuNet](https://github.com/opencv/opencv_zoo/tree/main/models/face_detection_yunet) et [SFace](https://github.com/opencv/opencv_zoo/tree/main/models/face_recognition_sface).
+
 
 ## 5. Installer et démarrer le serveur PC
 
@@ -260,7 +298,9 @@ sudo apt full-upgrade -y
 
 sudo apt install -y \
   python3-picamera2 \
-  python3-venv
+  python3-venv \
+  python3-pip \
+  curl
 ```
 
 Créez un environnement virtuel qui peut accéder à Picamera2 installé par le système :
@@ -286,21 +326,24 @@ source .venv/bin/activate
 python -m pip install --upgrade pip
 ```
 
-### Dépendances Python de la version 1
+### Dépendances Python communes aux deux versions
 
-La version 1 ne fournit pas de fichier `requirements` pour le Pi. Installez les dépendances utilisées par le client :
+Les deux clients Pi utilisent OpenCV, NumPy, Requests et Picamera2. Dans l'environnement virtuel activé :
 
 ```bash
+python -m pip install --upgrade pip
 python -m pip install "numpy<2" opencv-python==4.10.0.84 requests
 ```
 
-### Dépendances Python de la version 2
-
-Depuis le dossier `RaspberryPi` :
+Pour la version 2, installez également les dépendances déclarées par le projet :
 
 ```bash
 python -m pip install -r requirements-firebase.txt
 ```
+
+Ce fichier ajoute la dépendance Requests utilisée par le transport Firebase. L'installation précédente des bibliothèques communes reste nécessaire.
+
+**Si le paquet OpenCV précompilé n'est pas disponible pour l'architecture de votre Pi :** installez OpenCV depuis Raspberry Pi OS avec `sudo apt install python3-opencv python3-numpy python3-requests`, recréez l'environnement avec `--system-site-packages`, puis vérifiez la présence de `FaceDetectorYN` et `FaceRecognizerSF`. N'installez pas simultanément plusieurs distributions concurrentes d'OpenCV dans le même environnement.
 
 ### Écran LCD facultatif
 
@@ -631,7 +674,171 @@ sudo systemctl stop familyguard-pi
 
 Le serveur FastAPI du PC doit également être démarré lorsque le tableau de bord est nécessaire. Sous Windows, le Planificateur de tâches peut lancer la commande Uvicorn à l'ouverture de session ou au démarrage.
 
-## 13. Dépannage
+## 13. Procédure complète : démarrer FamilyGuard AI de A à Z
+
+Cette section récapitule l'ordre exact de lancement. Gardez les terminaux du PC et du Raspberry Pi ouverts pendant le test.
+
+### A. Préparer les fichiers
+
+1. Décompressez l'archive sur votre PC.
+2. Choisissez soit `Version-1-Sans-Firebase`, soit `Version-2-Avec-Firebase`.
+3. Téléchargez les modèles ONNX depuis la racine de l'archive :
+
+```bash
+python scripts/telecharger_modeles.py --version v1
+```
+
+ou :
+
+```bash
+python scripts/telecharger_modeles.py --version v2
+```
+
+4. Vérifiez que les deux fichiers `.onnx` sont présents dans le dossier Pi de la version sélectionnée.
+5. Copiez le dossier de projet choisi (ou toute l'archive) sur le Raspberry Pi. Vous pouvez utiliser une clé USB, SCP ou un partage réseau.
+
+### B. Démarrer la version 1
+
+**Sur le PC Windows — terminal n° 1 :**
+
+```powershell
+cd .\Version-1-Sans-Firebase\PC
+py -3.11 -m venv .venv
+.\.venv\Scripts\Activate.ps1
+python -m pip install --upgrade pip
+python -m pip install -r requirements.txt
+python -m uvicorn server:app --host 0.0.0.0 --port 8000
+```
+
+Si l'environnement `.venv` existe déjà, ne le recréez pas : activez-le et lancez simplement Uvicorn.
+
+**Sur le PC — relever l'adresse IP :**
+
+Dans un autre terminal Windows :
+
+```powershell
+ipconfig
+```
+
+Notez l'adresse IPv4 de l'interface reliée au même routeur que le Pi, par exemple `192.168.1.20`.
+
+**Sur le Raspberry Pi — vérifier la caméra :**
+
+```bash
+rpicam-hello --list-cameras
+```
+
+Sur les anciennes versions de Raspberry Pi OS, la commande peut être `libcamera-hello --list-cameras`.
+
+**Sur le Raspberry Pi — terminal n° 2 :**
+
+```bash
+cd ~/FamilyGuard/Version-1-Sans-Firebase/PI
+python3 -m venv --system-site-packages .venv
+source .venv/bin/activate
+python -m pip install --upgrade pip
+python -m pip install "numpy<2" opencv-python==4.10.0.84 requests
+```
+
+Ouvrez `camera_client.py` et remplacez la valeur de `SERVER` par l'adresse IP du PC :
+
+```python
+SERVER = "http://192.168.1.20:8000"
+```
+
+Remplacez l'exemple par votre vraie adresse IP. Vérifiez ensuite la connexion :
+
+```bash
+curl http://192.168.1.20:8000/health
+```
+
+La réponse doit contenir `status` égal à `online`. Enfin, lancez la caméra :
+
+```bash
+python camera_client.py
+```
+
+Ouvrez sur le PC `http://127.0.0.1:8000`. Depuis un autre appareil du réseau local, ouvrez `http://192.168.1.20:8000` en remplaçant l'adresse par celle du PC.
+
+### C. Démarrer la version 2 avec Firebase
+
+Avant de démarrer les programmes, terminez les six étapes de configuration Firebase de la section 8 : projet, Realtime Database, deux comptes Email/Password, UID, règles de sécurité, fichiers de configuration du PC et du Pi.
+
+**Sur le PC Windows — terminal n° 1 :**
+
+```powershell
+cd .\Version-2-Avec-Firebase\PC
+py -3.11 -m venv .venv
+.\.venv\Scripts\Activate.ps1
+python -m pip install --upgrade pip
+python -m pip install -r requirements.txt
+```
+
+Complétez `firebase_config.json` dans ce dossier avec l'URL racine Realtime Database, la clé API Web, l'e-mail et le mot de passe du compte PC. Démarrez ensuite le serveur :
+
+```powershell
+python -m uvicorn server:app --host 0.0.0.0 --port 8000
+```
+
+Le terminal doit indiquer que le serveur écoute via Firebase. Une erreur de configuration Firebase au démarrage signifie qu'il faut corriger le fichier ou les paramètres Firebase avant de continuer.
+
+**Sur le Raspberry Pi — terminal n° 2 :**
+
+```bash
+cd ~/FamilyGuard/Version-2-Avec-Firebase/RaspberryPi
+python3 -m venv --system-site-packages .venv
+source .venv/bin/activate
+python -m pip install --upgrade pip
+python -m pip install "numpy<2" opencv-python==4.10.0.84 requests
+python -m pip install -r requirements-firebase.txt
+```
+
+Complétez `firebase_config.json` dans ce dossier avec les mêmes `database_url` et `api_key`, mais les identifiants du compte Pi. Vérifiez que les UID PC et Pi dans les règles Firebase correspondent bien aux deux comptes.
+
+Démarrez ensuite le client :
+
+```bash
+python camera_client.py
+```
+
+Le Pi démarre le traitement caméra et la synchronisation Firebase en arrière-plan. Le PC et le Pi doivent tous deux accéder à Internet. Aucun réglage d'adresse IP locale du PC n'est requis dans le client de la version 2.
+
+### D. Ce que vous devez voir lorsque tout fonctionne
+
+- Le navigateur affiche le tableau de bord FamilyGuard AI.
+- Le terminal du Pi affiche les messages de démarrage de la caméra et des cycles de détection.
+- Le Pi affiche le nombre de profils synchronisés lorsqu'il en reçoit.
+- En version 1, le Pi affiche `Connecting to FamilyGuard PC` puis `Profiles synchronized`.
+- En version 2, le PC journalise la connexion Firebase et le Pi synchronise les profils depuis Firebase.
+- Après réception de résultats récents, le tableau de bord affiche l'état de la caméra, les événements et le dernier instantané.
+
+Pour arrêter le programme Pi, appuyez sur `Ctrl+C` dans son terminal. Pour arrêter le serveur PC, appuyez sur `Ctrl+C` dans son terminal.
+
+### E. Écran LCD facultatif
+
+Le programme tente d'initialiser un écran LCD 16×2 PCF8574 à l'adresse I²C `0x27`. Si l'écran n'est pas connecté ou si sa bibliothèque n'est pas installée, le programme affiche un avertissement dans le terminal mais continue la reconnaissance.
+
+Pour l'utiliser :
+
+```bash
+sudo raspi-config
+```
+
+Activez **Interface Options → I2C**, puis installez :
+
+```bash
+python -m pip install RPLCD
+```
+
+Le code affiche notamment un message d'attente et un message de salutation lorsqu'un profil est reconnu.
+
+### F. Important : profils déjà enregistrés et ajout de personnes
+
+Les deux bases SQLite fournies contiennent déjà un profil enregistré. Le Pi télécharge les vecteurs faciaux depuis le PC (version 1) ou Firebase (version 2) et les utilise pour comparer les visages capturés.
+
+**L'ajout de nouveaux profils n'est pas encore fonctionnel dans les versions fournies.** Les routes `/enroll/start`, `/enroll/capture` et `/enroll/finish` renvoient HTTP `501`. Le formulaire d'enregistrement visible dans le tableau de bord est donc une interface non finalisée. Ne supprimez pas le fichier SQLite si vous souhaitez conserver le profil fourni. Si vous devez ajouter d'autres personnes, cette fonctionnalité devra être développée avant de pouvoir les enregistrer normalement depuis l'interface.
+
+## 14. Dépannage
 
 | Problème | Vérifications à effectuer |
 |---|---|
@@ -645,7 +852,7 @@ Le serveur FastAPI du PC doit également être démarré lorsque le tableau de b
 | Le bouton d'enregistrement renvoie `501` | Limite connue de cette version du code : l'enregistrement côté Raspberry Pi n'est pas encore implémenté. |
 | Le tableau de bord fonctionne sur le PC mais pas depuis un autre appareil | Vérifiez l'adresse IP privée du PC, le pare-feu et le lancement du serveur avec `--host 0.0.0.0`. |
 
-## 14. Références officielles utiles
+## 15. Références officielles utiles
 
 - [Documentation Raspberry Pi — logiciel caméra et Picamera2](https://www.raspberrypi.com/documentation/accessories/camera-software.html)
 - [Projet Picamera2 et notes d'installation](https://github.com/raspberrypi/picamera2)

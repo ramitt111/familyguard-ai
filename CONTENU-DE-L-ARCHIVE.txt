@@ -4,13 +4,15 @@ FAMILYGUARD AI — ARCHIVE COMPLÈTE EN FRANÇAIS
 Version-1-Sans-Firebase/ : code de la version 1, communication directe sur le réseau local.
 Version-2-Avec-Firebase/ : code de la version 2, synchronisation via Firebase.
 docs/captures/           : captures du tableau de bord et schémas d'architecture.
-Presentation/            : support PDF FamilyGuard AI V5 fourni avec le projet.
-README.md                : guide complet en français pour l'installation et le déploiement.
+scripts/                 : installateur des modèles ONNX avec vérification SHA-256.
+MODELES-IA/              : sources, tailles, empreintes et licences des modèles.
+Presentation/            : présentation PDF FamilyGuard AI V5 fournie.
+README.md                : guide complet en français pour l'installation et le lancement.
 
 À NOTER :
-- Les fichiers source exécutables sont conservés sans modification afin de préserver leur fonctionnement.
-- Les noms techniques, les variables, les routes API et les clés JSON restent en anglais lorsqu'ils font partie du code.
-- Les deux modèles ONNX doivent être téléchargés séparément ; voir la section 4 du README.
-- La configuration Firebase du PC contient des valeurs fictives à remplacer.
-- Les bases SQLite d'origine sont incluses et doivent être traitées comme des données sensibles.
+- Les deux poids ONNX ne sont pas inclus physiquement ; lancez le script de téléchargement.
+- Le script place les modèles dans le bon dossier Pi et vérifie leur SHA-256.
+- Les fichiers source exécutables sont conservés pour préserver le fonctionnement du code.
+- Les bases SQLite contiennent des profils faciaux et doivent être traitées comme des données sensibles.
+- La configuration Firebase du PC contient des valeurs REPLACE_ à compléter.
 - Les fichiers __pycache__ et bytecode Python générés automatiquement ne sont pas inclus.
