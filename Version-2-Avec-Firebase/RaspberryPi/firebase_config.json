@@ -1,0 +1,8 @@
+{
+  "database_url": "REPLACE_DATABASE_URL",
+  "api_key": "REPLACE_WEB_API_KEY",
+  "email": "REPLACE_PI_EMAIL",
+  "password": "REPLACE_PI_PASSWORD",
+  "result_interval_seconds": 1,
+  "snapshot_interval_seconds": 30
+}

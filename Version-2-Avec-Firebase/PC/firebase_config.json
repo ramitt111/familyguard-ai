@@ -1,0 +1,7 @@
+{
+  "database_url": "REMPLACER_PAR_URL_BASE_FIREBASE",
+  "api_key": "REMPLACER_PAR_CLE_API_WEB_FIREBASE",
+  "email": "REMPLACER_PAR_EMAIL_COMPTE_PC",
+  "password": "REMPLACER_PAR_MOT_DE_PASSE_PC",
+  "poll_interval_seconds": 1
+}

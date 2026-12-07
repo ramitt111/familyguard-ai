@@ -1,0 +1,3 @@
+Présentation fournie : FamilyGuard AI V5.
+Ce support décrit le concept Edge AI + Cloud et est distinct des deux arborescences de code incluses ici (Version 1 sans Firebase et Version 2 avec Firebase).
+Il est inclus comme document de présentation, pas comme preuve que toutes les fonctions illustrées dans les diapositives sont implémentées dans les versions de code.

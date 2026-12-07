@@ -1,92 +1,102 @@
-# FamilyGuard AI
+# FamilyGuard AI — Documentation complète (français)
 
-FamilyGuard AI is a Raspberry Pi face-detection and recognition prototype with a FastAPI dashboard running on a PC. The Raspberry Pi performs camera capture and AI inference locally; the PC stores profiles and activity and serves the web interface.
+FamilyGuard AI est un prototype de détection et de reconnaissance faciales reposant sur un **Raspberry Pi**, une caméra et un tableau de bord web exécuté sur un PC. Le Raspberry Pi capture les images et réalise localement l'inférence IA. Le PC héberge l'API FastAPI, le tableau de bord et la base de données SQLite.
 
-> **Prototype notice:** facial recognition is probabilistic. This project should not be used as the sole basis for access control, emergency response, or other safety-critical decisions.
+Cette archive rassemble deux variantes du projet :
 
-## Dashboard screenshots
+- **Version 1 — Sans Firebase :** communication directe entre le Raspberry Pi et le PC sur le réseau local.
+- **Version 2 — Avec Firebase :** synchronisation entre le Raspberry Pi et le PC au moyen de Firebase Realtime Database.
 
-The screenshots below show the V2 dashboard with **synthetic demo names, events, and a generated camera placeholder**. They are included to illustrate the interface; they are not real camera captures.
+> **Avertissement :** la reconnaissance faciale est probabiliste et peut se tromper. Ce prototype ne doit pas être utilisé comme unique moyen de contrôle d'accès, de réponse aux urgences ou de prise de décision critique pour la sécurité.
 
-### Overview
+## Captures d'écran du tableau de bord
 
-![FamilyGuard AI dashboard overview](docs/screenshots/01-dashboard-overview.png)
+Les captures ci-dessous illustrent l'interface avec des noms et événements de démonstration ainsi qu'une image de caméra synthétique. Elles ne représentent pas des captures réelles de personnes filmées.
 
-### Registered identities
+### Vue d'ensemble
 
-![Registered identities screen](docs/screenshots/02-registered-identities.png)
+![Vue d'ensemble du tableau de bord FamilyGuard AI](docs/captures/01-vue-ensemble.png)
 
-### Activity history
+### Profils enregistrés
 
-![Activity history screen](docs/screenshots/03-activity-history.png)
+![Écran des profils enregistrés](docs/captures/02-profils-enregistres.png)
 
-### Alerts and weekly rules
+### Historique des activités
 
-![Alerts and weekly rules screen](docs/screenshots/04-alerts-and-weekly-rules.png)
+![Historique des activités](docs/captures/03-historique-activite.png)
 
-## 1. Choose the version
+### Alertes et règles hebdomadaires
 
-The two ZIP files contain the same general dashboard concept, but use different communication methods.
+![Alertes et règles hebdomadaires](docs/captures/04-alertes-et-regles-hebdomadaires.png)
 
-| | V1 — Without Firebase | V2 — With Firebase |
+## 1. Choisir la version à installer
+
+| Critère | Version 1 — Sans Firebase | Version 2 — Avec Firebase |
 |---|---|---|
-| Pi-to-PC communication | Direct HTTP requests over the local network | Firebase Realtime Database over HTTPS |
-| Network requirement | Pi and PC must be on the same reachable LAN | Pi and PC can be on different networks; both need internet access |
-| Profile synchronization | Pi downloads profiles from the PC `/profiles` endpoint | PC publishes profiles to Firebase; Pi downloads changed profile revisions |
-| Recognition results | Pi posts results and a JPEG frame to the PC `/detect` endpoint | Pi uploads result data and periodic JPEG snapshots to Firebase |
-| PC dependencies | `PC/requirements.txt` | Same, plus `requests` |
-| Extra services | None | Firebase Authentication + Realtime Database |
-| Setup complexity | Lower | Higher, because Firebase users and rules must be configured |
+| Communication Pi-PC | Requêtes HTTP directes sur le réseau local | Firebase Realtime Database via HTTPS |
+| Réseau nécessaire | Le Pi et le PC doivent être joignables sur le même réseau local | Les appareils peuvent être sur des réseaux différents ; accès Internet requis |
+| Synchronisation des profils | Le Pi télécharge les profils depuis le point d'accès `/profiles` du PC | Le PC publie les profils sur Firebase ; le Pi récupère les révisions mises à jour |
+| Résultats de reconnaissance | Le Pi envoie les résultats et l'image JPEG au point d'accès `/detect` du PC | Le Pi envoie les résultats et des instantanés JPEG périodiques à Firebase |
+| Dépendances supplémentaires | Aucune plateforme cloud | Firebase Authentication et Realtime Database |
+| Complexité de configuration | Plus faible | Plus élevée : comptes et règles Firebase à configurer |
 
-### V1 architecture
+### Architecture de la version 1
 
-![V1 architecture diagram](docs/screenshots/architecture-v1.png)
+![Architecture de la version 1 sans Firebase](docs/captures/architecture-v1-sans-firebase.png)
 
-The Raspberry Pi requests registered profiles from the PC and sends processed results directly to the PC. The PC dashboard and SQLite database remain local.
+Le Raspberry Pi récupère les profils enregistrés sur le PC et lui transmet directement les résultats de reconnaissance. Le tableau de bord et la base SQLite restent hébergés localement sur le PC.
 
-### V2 architecture
+### Architecture de la version 2
 
-![V2 architecture diagram](docs/screenshots/architecture-v2.png)
+![Architecture de la version 2 avec Firebase](docs/captures/architecture-v2-avec-firebase.png)
 
-The Raspberry Pi and PC communicate through Firebase. The PC still runs the FastAPI server and hosts the dashboard; **Firebase does not host the dashboard**.
+Le Raspberry Pi et le PC échangent leurs données par l'intermédiaire de Firebase. Le PC continue d'exécuter le serveur FastAPI et d'héberger le tableau de bord : **Firebase n'héberge pas le tableau de bord**.
 
-### Which one should I deploy?
+### Quelle version choisir ?
 
-- Choose **V1** if the Raspberry Pi and PC will stay on the same private network and you want the simplest setup.
-- Choose **V2** if the Raspberry Pi and PC may be on different networks and you are comfortable configuring Firebase Authentication and database rules.
+- Choisissez la **version 1** si le Raspberry Pi et le PC resteront sur le même réseau privé et si vous souhaitez une installation plus simple.
+- Choisissez la **version 2** si les deux appareils peuvent se trouver sur des réseaux différents et si vous êtes à l'aise avec la configuration de Firebase Authentication et des règles de la base de données.
 
-Do not combine files from the two archives. Follow one version's folder structure and deployment steps.
+Ne mélangez pas les fichiers des deux versions. Suivez l'arborescence et les instructions d'une seule version à la fois.
 
-## 2. What the application does
+## 2. Fonctionnement général
 
-1. **Camera capture:** `Picamera2` captures images from the Raspberry Pi camera.
-2. **Face detection:** OpenCV's YuNet model locates faces.
-3. **Face recognition:** OpenCV's SFace model creates face features and compares them with registered profiles.
-4. **Synchronization:** the Pi sends recognition results to the PC directly (V1) or through Firebase (V2).
-5. **Dashboard and storage:** the PC serves the dashboard with FastAPI and stores face profiles, activity, and weekly rules in `familyguard_faces.sqlite3`.
+1. **Capture vidéo :** `Picamera2` récupère les images de la caméra connectée au Raspberry Pi.
+2. **Détection des visages :** OpenCV et le modèle YuNet localisent les visages dans les images.
+3. **Reconnaissance faciale :** le modèle SFace d'OpenCV extrait les caractéristiques faciales et les compare aux profils enregistrés.
+4. **Synchronisation :** le Pi transmet les résultats au PC directement (version 1) ou par Firebase (version 2).
+5. **Tableau de bord et stockage :** le PC sert l'interface web avec FastAPI et conserve les profils, l'historique et les règles dans `familyguard_faces.sqlite3`.
 
-The dashboard includes:
+Le tableau de bord comprend notamment :
 
-- Camera connection state and latest received image.
-- Detected-face and recognized-person counters.
-- Registered profile list and sample counts.
-- Recent activity and a CSV export.
-- Unknown-face and schedule-related alerts.
-- Weekly rules for expected locations and time ranges.
-- Optional browser voice announcements and light/dark theme controls.
+- L'état de connexion de la caméra et la dernière image reçue.
+- Le nombre de visages détectés et de personnes reconnues.
+- La liste des profils enregistrés et le nombre d'échantillons associés.
+- L'historique récent des événements et l'export CSV.
+- Les alertes relatives aux visages inconnus et aux règles horaires.
+- Des règles hebdomadaires indiquant les lieux et plages horaires attendus.
+- Des annonces vocales facultatives dans le navigateur et un thème clair/sombre.
 
-A weekly rule is a **contextual alert**, not geolocation. For example, if a person is expected to be at university and the home camera recognizes them during that time, the app records a schedule-violation event. The code requires three consecutive recognitions and records at most one alert per rule per day. This does not prove where someone is or whether they attended the expected location.
+Une règle hebdomadaire est une **alerte contextuelle**, pas une fonction de géolocalisation. Par exemple, si une personne est censée être à l'université et que la caméra du domicile la reconnaît pendant cette plage horaire, l'application peut enregistrer un événement lié à cette règle. Le code attend trois reconnaissances consécutives et limite l'alerte à une occurrence par règle et par jour. Cela ne prouve ni la localisation d'une personne ni sa présence réelle dans le lieu attendu.
 
-## 3. Repository layout
-
-This combined package contains both complete project versions:
+## 3. Contenu de l'archive
 
 ```text
-FamilyGuard-AI-Full/
+FamilyGuard-AI-Complet-FR/
   README.md
+  CONTENU-DE-L-ARCHIVE.txt
   docs/
-    screenshots/
-  V1-LAN/
+    captures/
+      01-vue-ensemble.png
+      02-profils-enregistres.png
+      03-historique-activite.png
+      04-alertes-et-regles-hebdomadaires.png
+      architecture-v1-sans-firebase.png
+      architecture-v2-avec-firebase.png
+  Presentation/
+    Presentation-FamilyGuard-AI-V5.pdf
+    LISEZ-MOI.txt
+  Version-1-Sans-Firebase/
     PC/
       dashboard.html
       familyguard_faces.sqlite3
@@ -94,9 +104,9 @@ FamilyGuard-AI-Full/
       server.py
     PI/
       camera_client.py
-      face_detection_yunet_2023mar.onnx       # download separately
-      face_recognition_sface_2021dec.onnx     # download separately
-  V2-Firebase/
+      face_detection_yunet_2023mar.onnx       # à télécharger séparément
+      face_recognition_sface_2021dec.onnx     # à télécharger séparément
+  Version-2-Avec-Firebase/
     Firebase/
       database_rules.json
     PC/
@@ -106,42 +116,50 @@ FamilyGuard-AI-Full/
       firebase_transport.py
       requirements.txt
       server.py
-      server - Copie.py                       # extra copy; run server.py
+      server - Copie.py                       # copie supplémentaire ; lancer server.py
     RaspberryPi/
       camera_client.py
       firebase_config.json
       firebase_transport.py
       pi_cloud.py
       requirements-firebase.txt
-      face_detection_yunet_2023mar.onnx       # download separately
-      face_recognition_sface_2021dec.onnx     # download separately
+      face_detection_yunet_2023mar.onnx       # à télécharger séparément
+      face_recognition_sface_2021dec.onnx     # à télécharger séparément
 ```
 
-The ONNX model files are **not included** in either source version. The Pi code expects both files in the same folder as `camera_client.py`; download them using the commands in Section 4.
+Les deux modèles ONNX ne sont **pas inclus** dans les archives source d'origine. Le client Raspberry Pi attend ces deux fichiers dans le même dossier que `camera_client.py`. Les commandes de téléchargement figurent dans la section 4.
 
-The package includes the SQLite database supplied in each original archive. Each PC server reads its database from the same folder as `server.py`. Back up the database before making changes and do not overwrite it if you need to preserve existing profile data.
+Les bases SQLite fournies dans les deux versions sont conservées. Le serveur PC utilise le fichier `familyguard_faces.sqlite3` situé dans le même dossier que `server.py`. Le serveur crée automatiquement les tables manquantes, mais la base fournie peut déjà contenir des profils. Faites une sauvegarde avant toute modification et ne remplacez pas la base si vous devez conserver les profils existants.
 
-**Credential safety:** the V2 PC `firebase_config.json` has been replaced with a placeholder template in this combined package. Enter your own Firebase project details and PC account credentials before starting V2. The Pi config already uses placeholders. Never publish real credentials or face-profile data.
+**Sécurité des identifiants :** le fichier de configuration Firebase du PC dans la version 2 a été remplacé dans cette archive par un modèle contenant des valeurs fictives. Vous devez le compléter avec les informations de votre propre projet Firebase. Le fichier de configuration du Pi contient également des valeurs à remplacer. Ne publiez jamais ces fichiers avec de vrais identifiants.
 
-## 4. Requirements
+La présentation PDF fournie est intitulée **FamilyGuard AI V5**. Elle est incluse comme support de présentation conceptuelle. Les dossiers de code fournis dans cette archive correspondent aux versions 1 et 2 ; la présentation V5 ne signifie pas que toutes les fonctions illustrées sont présentes dans ces deux versions du code.
 
-### PC
+## 4. Prérequis et modèles IA
 
-- Windows 10/11 or a recent Linux distribution.
-- Python **3.10 or newer**.
-- Network access to the Raspberry Pi for V1, or internet access to Firebase for V2.
+### Côté PC
 
-### Raspberry Pi
+- Windows 10/11 ou une distribution Linux récente.
+- Python **3.10 ou supérieur**.
+- Pour la version 1 : accès réseau local au Raspberry Pi.
+- Pour la version 2 : accès Internet aux services Firebase.
 
-- Raspberry Pi OS Bullseye or newer.
-- A supported Raspberry Pi camera connected and working with Picamera2.
-- Python 3 and the OpenCV Python bindings.
-- Internet access for V2; same private LAN as the PC for V1.
-- Optional: a 16×2 I2C LCD using a PCF8574 backpack at I2C address `0x27`. The camera program can run without the LCD.
+### Côté Raspberry Pi
 
-### Face-recognition model files
+- Raspberry Pi OS Bullseye ou version ultérieure.
+- Une caméra Raspberry Pi compatible et fonctionnelle avec Picamera2.
+- Python 3.
+- Accès au réseau local pour la version 1 ou accès Internet pour la version 2.
+- En option : un écran LCD 16×2 avec interface I²C et adaptateur PCF8574 à l'adresse `0x27`. Le programme caméra peut fonctionner sans cet écran.
 
-Download the two exact model filenames expected by the code. Run these commands **inside the Pi folder** (`PI/` for V1 or `RaspberryPi/` for V2):
+### Télécharger les modèles YuNet et SFace
+
+Dans un terminal, placez-vous dans le dossier du Raspberry Pi correspondant à la version choisie :
+
+- Version 1 : `Version-1-Sans-Firebase/PI`
+- Version 2 : `Version-2-Avec-Firebase/RaspberryPi`
+
+Téléchargez ensuite les deux modèles :
 
 ```bash
 curl -L -o face_detection_yunet_2023mar.onnx \
@@ -151,21 +169,29 @@ curl -L -o face_recognition_sface_2021dec.onnx \
   https://raw.githubusercontent.com/opencv/opencv_zoo/main/models/face_recognition_sface/face_recognition_sface_2021dec.onnx
 ```
 
-These model files are from the OpenCV Zoo. Check the model repository and its licence before redistributing the files.
+Ces modèles proviennent d'OpenCV Zoo. Consultez le dépôt et les licences associées avant de redistribuer les fichiers.
 
-## 5. Install the PC server
+## 5. Installer et démarrer le serveur PC
 
-Choose one version and open a terminal in its PC directory: `V1-LAN/PC` for V1, or `V2-Firebase/PC` for V2. The combined ZIP already contains both extracted project folders.
+Cette procédure s'applique aux deux versions. Ouvrez un terminal dans le dossier `PC` de la version choisie.
 
-### Windows PowerShell
+### Windows — PowerShell
+
+Pour la version 1 :
 
 ```powershell
-# For V1:
-cd .\V1-LAN\PC
+cd .\Version-1-Sans-Firebase\PC
+```
 
-# For V2 instead, use:
-# cd .\V2-Firebase\PC
+Pour la version 2, utilisez plutôt :
 
+```powershell
+cd .\Version-2-Avec-Firebase\PC
+```
+
+Créez ensuite un environnement virtuel et installez les dépendances :
+
+```powershell
 py -3.11 -m venv .venv
 .\.venv\Scripts\Activate.ps1
 
@@ -173,37 +199,37 @@ python -m pip install --upgrade pip
 python -m pip install -r requirements.txt
 ```
 
-If PowerShell blocks virtual-environment activation, use Command Prompt and run:
+Si PowerShell bloque l'activation de l'environnement virtuel, ouvrez l'invite de commandes Windows et exécutez :
 
 ```bat
 .venv\Scripts\activate.bat
 ```
 
-For V2, `PC/requirements.txt` also installs the `requests` package used by the Firebase transport code.
+Dans la version 2, `PC/requirements.txt` installe également `requests`, utilisé par le module de communication Firebase.
 
-### Start the server
+### Démarrer FastAPI
 
-Keep the terminal in the `PC` directory and run:
+Depuis le dossier `PC`, avec l'environnement virtuel activé :
 
 ```powershell
 python -m uvicorn server:app --host 0.0.0.0 --port 8000
 ```
 
-Use `server.py`, not the extra `server - Copie.py` file in the V2 archive.
+Dans la version 2, utilisez bien `server.py`, et non le fichier supplémentaire `server - Copie.py`.
 
-Open the dashboard on the PC:
+Ouvrez le tableau de bord sur le PC :
 
 ```text
 http://127.0.0.1:8000
 ```
 
-Check the health endpoint:
+Vérifiez l'état du serveur :
 
 ```text
 http://127.0.0.1:8000/health
 ```
 
-Expected response:
+La réponse attendue est de la forme :
 
 ```json
 {
@@ -212,21 +238,21 @@ Expected response:
 }
 ```
 
-To open the dashboard from another device on the same LAN, use the PC's private IPv4 address:
+Pour ouvrir le tableau de bord depuis un autre appareil du même réseau local, utilisez l'adresse IPv4 privée du PC :
 
 ```text
-http://<PC_LAN_IP>:8000
+http://<ADRESSE_IP_LOCALE_DU_PC>:8000
 ```
 
-Find the PC address with `ipconfig` on Windows. For V1, reserve the address in your router or use a stable LAN address so the Pi does not lose the connection.
+Sous Windows, trouvez cette adresse avec `ipconfig`. Pour la version 1, il est préférable de réserver cette adresse dans le routeur ou de configurer une adresse locale stable afin que le Raspberry Pi puisse toujours joindre le PC.
 
-The server must be started from the `PC` directory because it loads `dashboard.html` and `familyguard_faces.sqlite3` from that directory.
+Le serveur doit être lancé depuis le dossier `PC`, car il charge `dashboard.html` et `familyguard_faces.sqlite3` depuis ce répertoire.
 
-## 6. Prepare the Raspberry Pi
+## 6. Préparer le Raspberry Pi
 
-The V2 Pi archive includes `requirements-firebase.txt`, which installs `requests`. The V1 Pi folder does not include a requirements file. Both camera clients also need Picamera2, NumPy, and OpenCV.
+La version 2 contient le fichier `requirements-firebase.txt`, qui installe notamment `requests`. La version 1 ne contient pas de fichier de dépendances dédié au Pi. Les deux clients caméra ont besoin de Picamera2, NumPy et OpenCV.
 
-Raspberry Pi recommends installing Picamera2 with `apt` so it stays compatible with the system camera and `libcamera` packages.
+Installez Picamera2 depuis les paquets du système afin de conserver sa compatibilité avec les bibliothèques caméra et `libcamera` de Raspberry Pi OS :
 
 ```bash
 sudo apt update
@@ -234,293 +260,311 @@ sudo apt full-upgrade -y
 
 sudo apt install -y \
   python3-picamera2 \
-  python3-opencv \
-  python3-numpy \
-  python3-requests \
   python3-venv
 ```
 
-Create a virtual environment that can see the system-installed Picamera2 and camera libraries:
+Créez un environnement virtuel qui peut accéder à Picamera2 installé par le système :
+
+Pour la version 1 :
 
 ```bash
-cd ~/FamilyGuard/V1-LAN/PI       # V1; use ~/FamilyGuard/V2-Firebase/RaspberryPi for V2
+cd ~/FamilyGuard/Version-1-Sans-Firebase/PI
+```
 
+Pour la version 2 :
+
+```bash
+cd ~/FamilyGuard/Version-2-Avec-Firebase/RaspberryPi
+```
+
+Créez et activez l'environnement :
+
+```bash
 python3 -m venv --system-site-packages .venv
 source .venv/bin/activate
 
 python -m pip install --upgrade pip
 ```
 
-For **V1**:
+### Dépendances Python de la version 1
+
+La version 1 ne fournit pas de fichier `requirements` pour le Pi. Installez les dépendances utilisées par le client :
 
 ```bash
-python -m pip install requests
+python -m pip install "numpy<2" opencv-python==4.10.0.84 requests
 ```
 
-For **V2**:
+### Dépendances Python de la version 2
+
+Depuis le dossier `RaspberryPi` :
 
 ```bash
 python -m pip install -r requirements-firebase.txt
 ```
 
-If you use the optional LCD, install its Python library in the same environment:
+### Écran LCD facultatif
+
+Si vous utilisez un écran LCD I²C :
 
 ```bash
 python -m pip install RPLCD
 ```
 
-Enable I2C using `sudo raspi-config` → **Interface Options** → **I2C** if your LCD requires it.
+Activez l'I²C avec `sudo raspi-config` → **Interface Options** → **I2C**, si votre écran en a besoin.
 
-### Check the OpenCV build
+### Vérifier la version d'OpenCV
 
-The Pi code needs `FaceDetectorYN` and `FaceRecognizerSF`. Check that the installed OpenCV build provides both:
+Le programme utilise les fonctions OpenCV `FaceDetectorYN` et `FaceRecognizerSF`. Vérifiez qu'elles sont disponibles :
 
 ```bash
-python -c "import cv2; print(cv2.__version__); print('YuNet:', hasattr(cv2, 'FaceDetectorYN')); print('SFace:', hasattr(cv2, 'FaceRecognizerSF'))"
+python -c "import cv2; print(cv2.__version__); print('YuNet :', hasattr(cv2, 'FaceDetectorYN')); print('SFace :', hasattr(cv2, 'FaceRecognizerSF'))"
 ```
 
-Both feature checks should print `True`. If they do not, install a compatible OpenCV Python wheel in the virtual environment and run the check again:
+Les deux vérifications doivent afficher `True`. Si ce n'est pas le cas, vérifiez la version d'OpenCV installée dans l'environnement virtuel et installez une version compatible :
 
 ```bash
 python -m pip install opencv-python==4.10.0.84
 ```
 
-Keep the virtual environment's `--system-site-packages` option so it can still access the OS-installed Picamera2 libraries.
+Conservez l'option `--system-site-packages` lors de la création de l'environnement virtuel afin que celui-ci puisse toujours accéder aux bibliothèques Picamera2 installées par le système.
 
-## 7. Deploy V1 — direct LAN connection
+## 7. Déployer la version 1 — connexion directe sur le réseau local
 
-### Step 1 — Start the PC server
+### Étape 1 — Démarrer le serveur PC
 
-Complete [Install the PC server](#5-install-the-pc-server) and leave Uvicorn running.
+Suivez la section 5 et laissez le serveur Uvicorn en fonctionnement.
 
-### Step 2 — Find the PC's LAN address
+### Étape 2 — Trouver l'adresse IP du PC
 
-On Windows:
+Sous Windows :
 
 ```powershell
 ipconfig
 ```
 
-Find the IPv4 address of the network adapter connected to the same router as the Raspberry Pi.
+Repérez l'adresse IPv4 de la carte réseau connectée au même routeur que le Raspberry Pi.
 
-### Step 3 — Update the Pi server address
+### Étape 3 — Modifier l'adresse du serveur dans le Pi
 
-Open:
+Ouvrez le fichier :
 
 ```text
-V1-LAN/PI/camera_client.py
+Version-1-Sans-Firebase/PI/camera_client.py
 ```
 
-Near the top of the file, change the `SERVER` value from the sample address to the actual PC address:
+Au début du fichier, modifiez la variable `SERVER` pour indiquer l'adresse IP réelle du PC :
 
 ```python
-SERVER = "http://<PC_LAN_IP>:8000"
+SERVER = "http://<ADRESSE_IP_DU_PC>:8000"
 ```
 
-Do not add a trailing path such as `/detect`; the code adds the endpoint paths itself.
+N'ajoutez pas `/detect` à cette adresse : le programme ajoute lui-même les chemins des points d'accès.
 
-### Step 4 — Check the Windows firewall
+### Étape 4 — Vérifier le pare-feu Windows
 
-Allow inbound TCP port `8000` on the **Private** network profile so the Raspberry Pi can reach the PC. Do not create a public-internet port-forwarding rule.
+Autorisez les connexions entrantes TCP sur le port `8000` pour le profil réseau **Privé**, afin que le Raspberry Pi puisse joindre le PC.
 
-### Step 5 — Start the camera client
+Ne créez pas de redirection de port depuis Internet vers le port `8000`.
 
-On the Pi, from the `V1-LAN/PI` directory with the virtual environment activated:
+### Étape 5 — Démarrer le client caméra
+
+Sur le Raspberry Pi, depuis le dossier `Version-1-Sans-Firebase/PI`, avec l'environnement virtuel activé :
 
 ```bash
 python camera_client.py
 ```
 
-The client should connect to the PC, download the existing face profiles, start Picamera2, and begin sending recognition results and frames.
+Le client doit se connecter au PC, télécharger les profils existants, initialiser Picamera2 et commencer à transmettre les résultats de reconnaissance ainsi que les images.
 
-**V1 data flow**
+### Échanges de la version 1
 
-- Pi → PC: `POST /detect` with the processed JPEG and recognition results.
-- Pi ← PC: `GET /profiles` to download registered face templates.
-- Dashboard: served by the PC at port `8000`.
+- Pi → PC : `POST /detect` pour envoyer l'image JPEG et les résultats déjà calculés.
+- Pi ← PC : `GET /profiles` pour télécharger les profils faciaux.
+- Tableau de bord : servi par le PC sur le port `8000`.
 
-The Pi and PC must be able to reach each other directly over the private network.
+Le Raspberry Pi et le PC doivent pouvoir communiquer directement sur le réseau privé.
 
-## 8. Deploy V2 — Firebase connection
+## 8. Déployer la version 2 — synchronisation Firebase
 
-V2 uses Firebase Authentication and Firebase Realtime Database. The PC still runs FastAPI locally; Firebase is only the communication bridge between the PC and Pi.
+La version 2 utilise Firebase Authentication et Firebase Realtime Database. Le PC continue d'exécuter FastAPI localement ; Firebase sert de passerelle de synchronisation entre le PC et le Raspberry Pi.
 
-### Step 1 — Create or select a Firebase project
+### Étape 1 — Créer un projet Firebase
 
-In the Firebase Console:
+Dans la console Firebase :
 
-1. Select or create a Firebase project.
-2. Create a **Realtime Database** and note its database URL.
-3. Enable **Email/Password** under Authentication → Sign-in method.
-4. Create two separate Authentication users: one for the PC and one for the Raspberry Pi.
-5. Copy the UID of each user.
+1. Sélectionnez ou créez un projet Firebase.
+2. Créez une base **Realtime Database** et notez son URL.
+3. Dans Authentication → Sign-in method, activez la méthode **Email/Password**.
+4. Créez deux comptes d'authentification distincts : un pour le PC et un pour le Raspberry Pi.
+5. Copiez l'UID de chacun de ces comptes.
 
-Use separate accounts because the supplied database rules distinguish PC permissions from Pi permissions.
+Utilisez deux comptes différents : les règles fournies distinguent les autorisations du PC de celles du Raspberry Pi.
 
-Official guides:
-- [Firebase Realtime Database setup](https://firebase.google.com/docs/database/rest/start)
-- [Firebase Authentication-aware database rules](https://firebase.google.com/docs/database/security/rules-conditions)
+Documentation officielle :
 
-### Step 2 — Publish the database security rules
+- [Configuration de Firebase Realtime Database](https://firebase.google.com/docs/database/rest/start)
+- [Règles de sécurité liées à Firebase Authentication](https://firebase.google.com/docs/database/security/rules-conditions)
 
-Open:
+### Étape 2 — Configurer les règles de sécurité de la base
+
+Ouvrez :
 
 ```text
-V2-Firebase/Firebase/database_rules.json
+Version-2-Avec-Firebase/Firebase/database_rules.json
 ```
 
-Replace these placeholders with the actual Firebase Authentication UIDs:
+Remplacez les valeurs fictives suivantes par les UID réels des comptes Firebase :
 
-- `REPLACE_PC_UID` → UID of the PC account.
-- `REPLACE_PI_UID` → UID of the Raspberry Pi account.
+- `REPLACE_PC_UID` → UID du compte PC.
+- `REPLACE_PI_UID` → UID du compte Raspberry Pi.
 
-Then paste the completed JSON into **Firebase Console → Realtime Database → Rules** and publish it.
+Collez ensuite le JSON modifié dans **Firebase Console → Realtime Database → Rules**, puis publiez les règles.
 
-The supplied rules are designed to grant:
+Les règles fournies prévoient les autorisations suivantes :
 
-| Database path | Read permission | Write permission |
+| Chemin dans la base | Lecture | Écriture |
 |---|---|---|
-| `familyguard/profiles` | PC and Pi | PC only |
-| `familyguard/camera/latest` | PC only | Pi only |
-| `familyguard/camera/frame` | PC only | Pi only |
-| Everything else | Denied by default | Denied by default |
+| `familyguard/profiles` | PC et Raspberry Pi | PC uniquement |
+| `familyguard/camera/latest` | PC uniquement | Raspberry Pi uniquement |
+| `familyguard/camera/frame` | PC uniquement | Raspberry Pi uniquement |
+| Tous les autres chemins | Refusée par défaut | Refusée par défaut |
 
-Do not replace these rules with public read/write access.
+Ne remplacez pas ces règles par des autorisations publiques de lecture et d'écriture.
 
-### Step 3 — Configure the PC Firebase account
+### Étape 3 — Configurer le compte Firebase du PC
 
-Edit:
+Modifiez :
 
 ```text
-V2-Firebase/PC/firebase_config.json
+Version-2-Avec-Firebase/PC/firebase_config.json
 ```
 
-Use your own values. Do not copy credentials from another installation.
+Renseignez vos propres valeurs :
 
 ```json
 {
-  "database_url": "https://<YOUR_DATABASE_URL>",
-  "api_key": "<YOUR_FIREBASE_WEB_API_KEY>",
-  "email": "<PC_AUTH_EMAIL>",
-  "password": "<PC_AUTH_PASSWORD>",
+  "database_url": "https://<URL_DE_VOTRE_BASE_FIREBASE>",
+  "api_key": "<CLE_API_WEB_FIREBASE>",
+  "email": "<EMAIL_DU_COMPTE_PC>",
+  "password": "<MOT_DE_PASSE_DU_COMPTE_PC>",
   "poll_interval_seconds": 1
 }
 ```
 
-The Web API key is available in the Firebase project settings. The database URL must be the root URL of the Realtime Database, not a child path.
+La clé API Web est disponible dans les paramètres du projet Firebase. L'URL doit être l'URL racine de Realtime Database, et non celle d'un sous-chemin.
 
-### Step 4 — Configure the Raspberry Pi Firebase account
+### Étape 4 — Configurer le compte Firebase du Raspberry Pi
 
-Edit:
+Modifiez :
 
 ```text
-V2-Firebase/RaspberryPi/firebase_config.json
+Version-2-Avec-Firebase/RaspberryPi/firebase_config.json
 ```
 
-Use the same database URL and Web API key, but the **Pi account's** email and password:
+Utilisez la même URL de base et la même clé API Web, mais les identifiants du **compte Raspberry Pi** :
 
 ```json
 {
-  "database_url": "https://<YOUR_DATABASE_URL>",
-  "api_key": "<YOUR_FIREBASE_WEB_API_KEY>",
-  "email": "<PI_AUTH_EMAIL>",
-  "password": "<PI_AUTH_PASSWORD>",
+  "database_url": "https://<URL_DE_VOTRE_BASE_FIREBASE>",
+  "api_key": "<CLE_API_WEB_FIREBASE>",
+  "email": "<EMAIL_DU_COMPTE_PI>",
+  "password": "<MOT_DE_PASSE_DU_COMPTE_PI>",
   "result_interval_seconds": 1,
   "snapshot_interval_seconds": 30
 }
 ```
 
-Keep both configuration files private. Do not upload them to GitHub or share them in screenshots.
+Gardez ces deux fichiers privés. Ne les envoyez pas sur GitHub et ne les affichez pas dans des captures d'écran.
 
-### Step 5 — Start the PC server
+### Étape 5 — Démarrer le serveur PC
 
-From `PC/`, activate the PC virtual environment and run:
+Depuis `Version-2-Avec-Firebase/PC`, activez l'environnement virtuel puis exécutez :
 
 ```powershell
 python -m uvicorn server:app --host 0.0.0.0 --port 8000
 ```
 
-V2 validates `firebase_config.json` in the `V2-Firebase/PC` directory during application startup and starts a Firebase background worker. If the required fields are missing or invalid, startup will fail.
+Au démarrage, la version 2 valide `firebase_config.json` et lance un processus de synchronisation Firebase en arrière-plan. Si les champs requis sont absents ou incorrects, le démarrage échouera.
 
-### Step 6 — Start the Raspberry Pi client
+### Étape 6 — Démarrer le client Raspberry Pi
 
-On the Pi, from `V2-Firebase/RaspberryPi/`, activate the virtual environment and run:
+Sur le Pi, depuis `Version-2-Avec-Firebase/RaspberryPi`, activez l'environnement virtuel puis exécutez :
 
 ```bash
 python camera_client.py
 ```
 
-The Pi starts its camera loop and a background Firebase worker. By default:
+Le Pi démarre la boucle caméra et un processus Firebase en arrière-plan. Les intervalles par défaut sont les suivants :
 
-- The Pi checks for updated profiles every 15 seconds.
-- The PC republishes profiles when their revision changes, checking about every 5 seconds.
-- Recognition results are synchronized about once per second.
-- JPEG snapshots are sent about every 30 seconds.
+- Le Pi vérifie les profils environ toutes les 15 secondes.
+- Le PC republie les profils lorsque leur révision change et vérifie les changements environ toutes les 5 secondes.
+- Les résultats de reconnaissance sont synchronisés environ une fois par seconde.
+- Les instantanés JPEG sont envoyés environ toutes les 30 secondes.
 
-These intervals are configurable in the two Firebase configuration files.
+Ces intervalles peuvent être configurés dans les deux fichiers `firebase_config.json`.
 
-**V2 data flow**
+### Échanges de la version 2
 
-- PC → Firebase: registered profile bundle and revision.
-- Firebase → Pi: updated profile bundle.
-- Pi → Firebase: latest recognition result and periodic JPEG snapshot.
-- Firebase → PC: recognition results and new snapshots.
-- PC → browser: dashboard over the local FastAPI server.
+- PC → Firebase : publication des profils enregistrés et de leur révision.
+- Firebase → Pi : récupération des profils mis à jour.
+- Pi → Firebase : dernier résultat de reconnaissance et instantanés JPEG périodiques.
+- Firebase → PC : récupération des résultats et des nouveaux instantanés.
+- PC → navigateur : affichage du tableau de bord via le serveur FastAPI local.
 
-The Pi does not need the PC's LAN IP in V2. Both devices need outbound internet access to Firebase.
+En version 2, le Raspberry Pi n'a pas besoin de connaître l'adresse IP locale du PC. Les deux appareils doivent disposer d'un accès Internet à Firebase.
 
-## 9. Verify the deployment
+## 9. Vérifier le déploiement
 
-Use this checklist after starting both processes:
+Après le démarrage des deux programmes, vérifiez les points suivants :
 
-- [ ] The PC Uvicorn terminal shows that the server has started.
-- [ ] `http://127.0.0.1:8000/health` returns `status: online`.
-- [ ] The dashboard opens in a browser.
-- [ ] The Pi can access its camera through Picamera2.
-- [ ] Both ONNX files are present beside `camera_client.py`.
-- [ ] The Pi reports that it has synchronized or loaded profiles.
-- [ ] The dashboard changes from camera offline to connected after recent Pi data arrives.
-- [ ] The dashboard shows the latest image and recognition results.
+- [ ] Le terminal du PC indique que le serveur Uvicorn a démarré.
+- [ ] `http://127.0.0.1:8000/health` renvoie `status: online`.
+- [ ] Le tableau de bord s'ouvre dans le navigateur.
+- [ ] Le Raspberry Pi accède à la caméra avec Picamera2.
+- [ ] Les deux fichiers ONNX sont présents à côté de `camera_client.py`.
+- [ ] Le Pi indique qu'il a chargé ou synchronisé les profils.
+- [ ] Le tableau de bord passe de l'état caméra hors ligne à l'état connecté après réception de données récentes.
+- [ ] Le tableau de bord affiche la dernière image et les résultats de reconnaissance.
 
-For V2, also check the PC and Pi terminals for Firebase sign-in, profile synchronization, and permission errors.
+Pour la version 2, vérifiez également les terminaux du PC et du Pi pour repérer les messages de connexion Firebase, de synchronisation des profils ou les erreurs d'autorisation.
 
-The dashboard considers the camera connected only when it has received recent recognition data. A dashboard that opens successfully does not, by itself, mean the Pi or Firebase connection is working.
+Le tableau de bord considère la caméra comme connectée uniquement lorsqu'il reçoit des données de reconnaissance récentes. Le simple fait que la page web s'ouvre ne signifie pas que le Pi ou Firebase fonctionne correctement.
 
-## 10. Important limitations found in these source files
+## 10. Limites identifiées dans les fichiers source
 
-These are code-level findings from the supplied ZIP files and should be understood before deployment.
+Les points suivants ont été constatés dans les fichiers fournis. Ils doivent être connus avant le déploiement.
 
-### Face enrollment is not implemented in these builds
+### L'enregistrement de nouveaux visages n'est pas implémenté
 
-The dashboard displays an enrollment form, but in both PC `server.py` files these endpoints return HTTP `501`:
+Le tableau de bord affiche un formulaire d'enregistrement, mais les points d'accès correspondants renvoient HTTP `501` dans les deux serveurs PC :
 
 - `POST /enroll/start`
 - `POST /enroll/capture`
 - `POST /enroll/finish`
 
-Therefore, **the dashboard cannot currently enroll a new face**. Recognition depends on profiles already present in `familyguard_faces.sqlite3` and, for V2, synchronized through Firebase. The enrollment UI should not be treated as a working feature until Pi-side enrollment is implemented.
+Le tableau de bord ne permet donc pas actuellement d'enregistrer un nouveau visage. La reconnaissance dépend des profils déjà présents dans `familyguard_faces.sqlite3` et, pour la version 2, de leur synchronisation via Firebase. L'interface d'enregistrement ne doit pas être considérée comme une fonction opérationnelle tant que l'enregistrement côté Raspberry Pi n'a pas été développé.
 
-### The V1 API is not protected by enforced authentication
+### L'API de la version 1 ne vérifie pas réellement une authentification
 
-The V1 server accepts optional `x_api_key` header parameters on some routes, but the supplied code does not validate them. Keep V1 on a trusted private LAN and do not expose port `8000` to the public internet.
+Le serveur de la version 1 accepte certains paramètres d'en-tête `x_api_key` facultatifs, mais le code fourni ne les valide pas. Gardez la version 1 sur un réseau local privé de confiance et n'exposez pas le port `8000` sur Internet.
 
-### Firebase does not add dashboard login
+### Firebase n'ajoute pas de connexion utilisateur au tableau de bord
 
-V2 authenticates the Pi and PC when they access Realtime Database. The FastAPI dashboard itself does not provide a user login. Keep the dashboard on a trusted LAN or behind a properly configured VPN/authenticated reverse proxy.
+La version 2 authentifie le PC et le Raspberry Pi lors de leurs accès à Realtime Database. En revanche, le tableau de bord FastAPI lui-même ne propose pas de connexion utilisateur. Gardez-le sur un réseau de confiance ou placez-le derrière un VPN ou un proxy inverse correctement authentifié.
 
-### Face data is sensitive
+### Les données faciales sont sensibles
 
-The SQLite database contains face-profile data. V2 also synchronizes profile data through Firebase. Restrict access to the database and Firebase project, collect consent from people whose faces are enrolled, and use secure backups and retention policies.
+La base SQLite contient des profils faciaux. La version 2 synchronise également les données de profils via Firebase. Limitez l'accès à la base et au projet Firebase, obtenez le consentement des personnes concernées et appliquez des sauvegardes et des règles de conservation adaptées.
 
-### Schedule alerts are not proof of location
+### Les alertes horaires ne prouvent pas une localisation
 
-A weekly rule detects a recognized face at the home camera during a configured time window. It does not track a person's location or prove attendance at the expected place. Recognition can be wrong, so alerts must be independently verified.
+Une règle hebdomadaire détecte un visage reconnu par la caméra du domicile pendant une plage horaire configurée. Elle ne suit pas la localisation d'une personne et ne prouve pas sa présence dans le lieu attendu. Les reconnaissances peuvent être erronées : toute alerte doit être vérifiée indépendamment.
 
-## 11. Protect local files and credentials
+## 11. Protéger les fichiers locaux et les identifiants
 
-The V2 archive includes a PC Firebase configuration containing a non-placeholder password value. If that value is real or has ever been used, **change that Firebase Authentication password before deployment** and review the account's access.
+Dans cette archive, la configuration Firebase du PC de la version 2 a été remplacée par un modèle à compléter. Si vous utilisez une ancienne copie contenant un mot de passe réel, modifiez ce mot de passe dans Firebase Authentication avant le déploiement et vérifiez les autorisations du compte.
 
-Do not commit local credentials, face templates, or generated caches. A suitable `.gitignore` starting point is:
+Ne publiez pas les identifiants, les profils faciaux ou les caches générés. Voici un exemple de fichier `.gitignore` :
 
 ```gitignore
 .venv/
@@ -532,31 +576,31 @@ __pycache__/
 **/familyguard_faces.sqlite3
 ```
 
-Keep a separate, encrypted backup of the database if you need to preserve registered profiles.
+Conservez une sauvegarde chiffrée distincte de la base de données si vous devez préserver les profils enregistrés.
 
-## 12. Optional: start the Pi client automatically with systemd
+## 12. Démarrage automatique du client Pi avec systemd (facultatif)
 
-After confirming that the client works when started manually, you can create a systemd service on the Raspberry Pi.
+Après avoir vérifié le fonctionnement manuel du client, vous pouvez créer un service `systemd` sur le Raspberry Pi.
 
-Create:
+Créez le fichier :
 
 ```bash
 sudo nano /etc/systemd/system/familyguard-pi.service
 ```
 
-Use this template and replace the username and directory paths with the actual values on your Pi:
+Pour la **version 2**, utilisez ce modèle et remplacez le nom d'utilisateur ainsi que les chemins par les valeurs réelles de votre Raspberry Pi :
 
 ```ini
 [Unit]
-Description=FamilyGuard AI Raspberry Pi Client
+Description=Client Raspberry Pi FamilyGuard AI
 Wants=network-online.target
 After=network-online.target
 
 [Service]
 Type=simple
-User=<YOUR_PI_USERNAME>
-WorkingDirectory=/home/<YOUR_PI_USERNAME>/FamilyGuard/V2-Firebase/RaspberryPi
-ExecStart=/home/<YOUR_PI_USERNAME>/FamilyGuard/V2-Firebase/RaspberryPi/.venv/bin/python /home/<YOUR_PI_USERNAME>/FamilyGuard/V2-Firebase/RaspberryPi/camera_client.py
+User=<NOM_UTILISATEUR_PI>
+WorkingDirectory=/home/<NOM_UTILISATEUR_PI>/FamilyGuard/Version-2-Avec-Firebase/RaspberryPi
+ExecStart=/home/<NOM_UTILISATEUR_PI>/FamilyGuard/Version-2-Avec-Firebase/RaspberryPi/.venv/bin/python /home/<NOM_UTILISATEUR_PI>/FamilyGuard/Version-2-Avec-Firebase/RaspberryPi/camera_client.py
 Restart=always
 RestartSec=5
 
@@ -564,53 +608,61 @@ RestartSec=5
 WantedBy=multi-user.target
 ```
 
-For V1, use `/home/<YOUR_PI_USERNAME>/FamilyGuard/V1-LAN/PI` for both `WorkingDirectory` and the `ExecStart` path.
+Pour la **version 1**, utilisez le chemin `/home/<NOM_UTILISATEUR_PI>/FamilyGuard/Version-1-Sans-Firebase/PI` à la place du chemin `Version-2-Avec-Firebase/RaspberryPi`, à la fois dans `WorkingDirectory` et dans `ExecStart`.
 
-Enable and start the service:
+Activez et démarrez le service :
 
 ```bash
 sudo systemctl daemon-reload
 sudo systemctl enable --now familyguard-pi
 ```
 
-View live logs:
+Consultez les journaux en direct :
 
 ```bash
 sudo journalctl -u familyguard-pi -f
 ```
 
-Stop it with:
+Arrêtez le service avec :
 
 ```bash
 sudo systemctl stop familyguard-pi
 ```
 
-The PC FastAPI server must also be started whenever the dashboard is needed. On Windows, Task Scheduler can be used to launch the Uvicorn command at login or startup.
+Le serveur FastAPI du PC doit également être démarré lorsque le tableau de bord est nécessaire. Sous Windows, le Planificateur de tâches peut lancer la commande Uvicorn à l'ouverture de session ou au démarrage.
 
-## 13. Troubleshooting
+## 13. Dépannage
 
-| Symptom | What to check |
+| Problème | Vérifications à effectuer |
 |---|---|
-| `Missing model` | Download both ONNX files and place them beside `camera_client.py`. Check spelling and capitalization. |
-| `FaceDetectorYN` or `FaceRecognizerSF` missing | Check the OpenCV version and install a compatible OpenCV build in the Pi virtual environment. |
-| `Cannot reach PC` in V1 | Confirm the `SERVER` IP, port `8000`, Windows firewall rule, and that both devices are on the same LAN. |
-| Dashboard says camera offline | Confirm the Pi client is running and that recent recognition data is reaching the PC or Firebase. |
-| Firebase login error | Check that Email/Password sign-in is enabled and that the configured account credentials are correct. |
-| Firebase `Permission denied` | Confirm the database URL and replace the PC/Pi UID placeholders in the published rules with the correct Authentication UIDs. |
-| Pi camera initialization fails | Check the camera connection, Raspberry Pi OS version, Picamera2 installation, and camera compatibility. |
-| Enrollment button returns `501` | This is a known limitation of the supplied source; enrollment has not been implemented in these builds. |
-| Dashboard works locally but not from another device | Check the PC's private IP, firewall, and whether the server was started with `--host 0.0.0.0`. |
+| `Missing model` / modèle manquant | Téléchargez les deux fichiers ONNX et placez-les à côté de `camera_client.py`. Vérifiez l'orthographe et les majuscules. |
+| `FaceDetectorYN` ou `FaceRecognizerSF` absent | Vérifiez la version d'OpenCV et installez une version compatible dans l'environnement virtuel du Pi. |
+| `Cannot reach PC` en version 1 | Vérifiez l'adresse IP dans `SERVER`, le port `8000`, le pare-feu Windows et la connexion des deux appareils au même réseau local. |
+| Le tableau de bord indique que la caméra est hors ligne | Vérifiez que le client Pi fonctionne et que des données récentes arrivent au PC ou dans Firebase. |
+| Erreur de connexion Firebase | Vérifiez que l'authentification Email/Password est activée et que les identifiants du compte sont corrects. |
+| Firebase renvoie `Permission denied` | Vérifiez l'URL de la base et remplacez les UID fictifs des règles par les UID réels des comptes PC et Pi. |
+| Échec de l'initialisation de la caméra | Vérifiez le branchement de la caméra, la version de Raspberry Pi OS, l'installation de Picamera2 et la compatibilité de la caméra. |
+| Le bouton d'enregistrement renvoie `501` | Limite connue de cette version du code : l'enregistrement côté Raspberry Pi n'est pas encore implémenté. |
+| Le tableau de bord fonctionne sur le PC mais pas depuis un autre appareil | Vérifiez l'adresse IP privée du PC, le pare-feu et le lancement du serveur avec `--host 0.0.0.0`. |
 
-## 14. Useful official references
+## 14. Références officielles utiles
 
-- [Raspberry Pi camera software and Picamera2 installation](https://www.raspberrypi.com/documentation/accessories/camera-software.html)
-- [Picamera2 project and installation notes](https://github.com/raspberrypi/picamera2)
-- [Firebase Realtime Database REST setup](https://firebase.google.com/docs/database/rest/start)
-- [Firebase Realtime Database security rules](https://firebase.google.com/docs/database/security/)
-- [Firebase REST authentication](https://firebase.google.com/docs/database/rest/auth)
-- [OpenCV Zoo — YuNet face detector](https://github.com/opencv/opencv_zoo/tree/main/models/face_detection_yunet)
-- [OpenCV Zoo — SFace face recognizer](https://github.com/opencv/opencv_zoo/tree/main/models/face_recognition_sface)
+- [Documentation Raspberry Pi — logiciel caméra et Picamera2](https://www.raspberrypi.com/documentation/accessories/camera-software.html)
+- [Projet Picamera2 et notes d'installation](https://github.com/raspberrypi/picamera2)
+- [Firebase Realtime Database — configuration REST](https://firebase.google.com/docs/database/rest/start)
+- [Firebase Realtime Database — règles de sécurité](https://firebase.google.com/docs/database/security/)
+- [Firebase — authentification REST](https://firebase.google.com/docs/database/rest/auth)
+- [OpenCV Zoo — détecteur de visages YuNet](https://github.com/opencv/opencv_zoo/tree/main/models/face_detection_yunet)
+- [OpenCV Zoo — reconnaissance faciale SFace](https://github.com/opencv/opencv_zoo/tree/main/models/face_recognition_sface)
 
 ---
 
-**Deployment summary:** start the PC FastAPI server, configure the selected communication method, install the Pi camera dependencies and ONNX models, then run `camera_client.py` on the Raspberry Pi. Use V1 for a direct same-LAN installation or V2 for Firebase-mediated synchronization.
+## Résumé du déploiement
+
+1. Démarrez le serveur FastAPI sur le PC.
+2. Configurez le mode de communication choisi.
+3. Installez les dépendances caméra et les deux modèles ONNX sur le Raspberry Pi.
+4. Lancez `camera_client.py` sur le Raspberry Pi.
+5. Vérifiez la connexion, les profils synchronisés et l'arrivée des images dans le tableau de bord.
+
+**Choix rapide :** utilisez la version 1 pour une installation directe sur le même réseau local ; utilisez la version 2 pour une synchronisation par Firebase entre des réseaux différents.

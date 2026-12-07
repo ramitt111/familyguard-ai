@@ -1,0 +1,16 @@
+FAMILYGUARD AI — ARCHIVE COMPLÈTE EN FRANÇAIS
+=============================================
+
+Version-1-Sans-Firebase/ : code de la version 1, communication directe sur le réseau local.
+Version-2-Avec-Firebase/ : code de la version 2, synchronisation via Firebase.
+docs/captures/           : captures du tableau de bord et schémas d'architecture.
+Presentation/            : support PDF FamilyGuard AI V5 fourni avec le projet.
+README.md                : guide complet en français pour l'installation et le déploiement.
+
+À NOTER :
+- Les fichiers source exécutables sont conservés sans modification afin de préserver leur fonctionnement.
+- Les noms techniques, les variables, les routes API et les clés JSON restent en anglais lorsqu'ils font partie du code.
+- Les deux modèles ONNX doivent être téléchargés séparément ; voir la section 4 du README.
+- La configuration Firebase du PC contient des valeurs fictives à remplacer.
+- Les bases SQLite d'origine sont incluses et doivent être traitées comme des données sensibles.
+- Les fichiers __pycache__ et bytecode Python générés automatiquement ne sont pas inclus.

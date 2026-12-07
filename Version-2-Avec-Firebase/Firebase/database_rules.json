@@ -1,0 +1,22 @@
+{
+  "rules": {
+    ".read": false,
+    ".write": false,
+    "familyguard": {
+      "profiles": {
+        ".read": "auth != null && (auth.uid === 'REPLACE_PI_UID' || auth.uid === 'REPLACE_PC_UID')",
+        ".write": "auth != null && auth.uid === 'REPLACE_PC_UID'"
+      },
+      "camera": {
+        "latest": {
+          ".read": "auth != null && auth.uid === 'REPLACE_PC_UID'",
+          ".write": "auth != null && auth.uid === 'REPLACE_PI_UID'"
+        },
+        "frame": {
+          ".read": "auth != null && auth.uid === 'REPLACE_PC_UID'",
+          ".write": "auth != null && auth.uid === 'REPLACE_PI_UID'"
+        }
+      }
+    }
+  }
+}
