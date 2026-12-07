@@ -1,0 +1,7 @@
+{
+  "database_url": "REPLACE_DATABASE_URL",
+  "api_key": "REPLACE_WEB_API_KEY",
+  "email": "REPLACE_PC_EMAIL",
+  "password": "REPLACE_PC_PASSWORD",
+  "poll_interval_seconds": 1
+}

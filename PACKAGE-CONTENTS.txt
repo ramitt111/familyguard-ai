@@ -1,0 +1,13 @@
+FamilyGuard AI full source bundle
+=================================
+
+V1-LAN/       Original V1 project files (direct local-network communication)
+V2-Firebase/  Original V2 project files (Firebase-mediated communication)
+docs/         Dashboard screenshots and architecture diagrams referenced by README.md
+README.md     Combined deployment and setup guide
+
+Notes:
+- ONNX model files are intentionally not bundled; see README.md to download them.
+- V2 PC Firebase credentials are replaced with placeholders for safety.
+- SQLite databases from the supplied archives are included; treat them as sensitive.
+- Python __pycache__ files are omitted because they are generated automatically.
